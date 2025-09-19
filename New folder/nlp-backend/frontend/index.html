@@ -1,0 +1,78 @@
+<!-- frontend/index.html -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Conversational Form Chat</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 20px; }
+    #chat { border: 1px solid #ccc; padding: 10px; height: 400px; width: 400px; overflow-y: auto; }
+    .message { margin: 10px 0; }
+    .user { color: blue; }
+    .bot { color: green; }
+  </style>
+</head>
+<body>
+  <h2>Chat with the Form Bot</h2>
+  <div id="chat"></div>
+  
+  <input type="text" id="inputMessage" placeholder="Type your message here..." style="width:300px;">
+  <button onclick="sendMessage()">Send</button>
+
+  <script>
+    // Configuration: set your API endpoint and session info.
+    const API_URL = "http://localhost:8000/api/conversational-form";
+    // Use a constant session ID for demo; in production, generate a unique session.
+    const sessionId = "session123";
+    const labelset = ["Name", "Email", "Phone"];
+    // Replace with your callback URL (it should be an endpoint on your existing form server)
+    const callbackUrl = "http://localhost:8000/api/dummy-callback";
+
+    const chatDiv = document.getElementById("chat");
+
+    // Helper to display messages
+    function appendMessage(sender, text) {
+      const p = document.createElement("p");
+      p.className = "message " + sender;
+      p.textContent = sender === "user" ? "You: " + text : "Bot: " + text;
+      chatDiv.appendChild(p);
+      chatDiv.scrollTop = chatDiv.scrollHeight;
+    }
+
+    // Start the conversation
+    async function startConversation() {
+      const response = await fetch(API_URL + "/start", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({sessionId, labelset, callbackUrl})
+      });
+      const data = await response.json();
+      appendMessage("bot", data.nextQuestion);
+    }
+
+    // Send a message to the API and display the response
+    async function sendMessage() {
+      const messageInput = document.getElementById("inputMessage");
+      const messageText = messageInput.value;
+      if (!messageText) return;
+      appendMessage("user", messageText);
+      messageInput.value = "";
+      
+      const response = await fetch(API_URL + "/message", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({ sessionId, message: messageText })
+      });
+      const data = await response.json();
+      appendMessage("bot", data.botMessage);
+      
+      // Optionally, display current filled fields:
+      console.log("Current responses:", data.filled);
+      console.log("Remaining:", data.remaining);
+    }
+
+    // Start the conversation automatically on page load.
+    startConversation();
+  </script>
+</body>
+</html>

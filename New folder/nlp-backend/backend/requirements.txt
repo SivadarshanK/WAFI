@@ -1,0 +1,9 @@
+fastapi
+uvicorn
+# spacy # Remove spacy if only using direct GLiNER
+httpx
+pydantic
+gliner # Add GLiNER
+transformers # Add transformers
+torch # Add torch (or tensorflow)
+sentencepiece # Often needed by transformers
